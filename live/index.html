@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="description" content="你是直播间房管。奶蛙想上麦，怎么证明自己不是表情包？"><link rel="icon" href="../assets/frog-face.png"><title>请证明你不是表情包 · 直播奶蛙重度依赖</title>
-<link rel="stylesheet" href="style.css">
+<meta name="description" content="你是房管。抓拍一个观众没存过的动作，帮奶蛙上麦。"><link rel="icon" href="../assets/frog-face.png"><title>请证明你不是表情包 · 直播奶蛙重度依赖</title>
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <div class="backdrop"></div>
@@ -15,7 +15,7 @@
     <h1>直播奶蛙重度依赖</h1><span class="apptag">视频聊天室</span>
     <div class="barButtons">
       <button id="audio" aria-pressed="true" aria-label="开关声音" title="开关声音"><svg viewBox="0 0 22 20" width="18" height="18" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2z" fill="currentColor"/><path class="on" d="M14 6q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="1.7"/><path class="off" d="M14 7l6 6m0-6l-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-      <button id="restart" title="重播这段" aria-label="重播这段"><svg viewBox="0 0 22 20" width="18" height="18" aria-hidden="true"><path d="M5 7a7 7 0 1 1 0 6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 2v7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button id="restart" title="回到第一轮" aria-label="回到第一轮"><svg viewBox="0 0 22 20" width="18" height="18" aria-hidden="true"><path d="M5 7a7 7 0 1 1 0 6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 2v7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
   </header>
   <div class="content">
@@ -34,12 +34,17 @@
       </div>
     </section>
     <section class="chatPanel">
-      <div class="tabs"><b>公　屏</b><span class="rightInfo">房管上岗第 1 天</span></div>
+      <div class="tabs"><b id="chatTitle">公　屏</b><span class="rightInfo" id="roundInfo">你是房管</span></div>
+      <div id="shelf" hidden aria-label="四名模拟观众已经存过的动作"></div>
       <div id="messages" aria-live="polite"></div>
-      <div id="system"><span class="sysico">i</span><span id="systemText">正在载入直播间…</span></div>
+      <div id="system"><span class="sysico">i</span><span id="systemText">你是房管。找一个观众没存过的动作。</span></div>
       <div id="command">
         <div class="dialogHead"><span id="dialogTag">上麦申请</span><span id="signal"></span></div>
-        <div class="request"><i id="requestPic" class="pic sys"></i><div><strong id="speaker">系统</strong><p id="speech">请证明你不是表情包。</p></div></div>
+        <div class="request" id="request"><i id="requestPic" class="pic sys"></i><div><strong id="speaker">系统</strong><p id="speech">抓拍一个新动作，帮奶蛙上麦。</p></div></div>
+        <div id="timeline" hidden>
+          <div class="position"><b id="position"></b><span id="seekHelp">拖动选动作</span></div>
+          <input type="range" id="seek" min="0" max="194" value="0" step="1" aria-label="拖动选择奶蛙的动作">
+        </div>
         <div id="actions"><button class="primary" disabled>正在载入动作…</button></div>
       </div>
     </section>
@@ -57,7 +62,8 @@
   <div id="hint"></div>
 </dialog>
 <script src="fan.js"></script>
-<script src="asset.js"></script>
-<script src="score.js"></script>
-<script src="chat.js"></script>
+<script src="asset.js?v=2"></script>
+<script src="score.js?v=2"></script>
+<script src="judge.js?v=2"></script>
+<script src="chat.js?v=2"></script>
 </body></html>

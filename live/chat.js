@@ -5,8 +5,14 @@
  const el=(tag,cn,txt)=>{const a=document.createElement(tag);a.className=cn||'';if(txt!==undefined)a.textContent=txt;return a;};
  const canvas=(w,h)=>{const c=el('canvas');c.width=w;c.height=h;return c};
  const img=src=>new Promise((res,rej)=>{let a=new Image();a.onload=()=>res(a);a.onerror=()=>rej(new Error('无法读取本机图像'));a.src=src});
- const [room,photo,face,...atlases]=await Promise.all([img('art/room.webp'),img('../assets/frog-main.jpg'),img('../assets/frog-face.png'),...sheets.map(img)]);
  const cut=new Path2D(CUT_LINE);
+ let loaded=0;
+ const [room,photo,face]=await Promise.all([img('art/room.webp'),img('../assets/frog-main.jpg'),img('../assets/frog-face.png')]);
+ const atlases=[];
+ const downloadAtlas=async (src,i)=>{
+   try{atlases[i]=await img(src)}catch{atlases[i]=await img(src)}
+   $('systemText').textContent='载入动作 '+(++loaded)+' / '+sheets.length+' · 你是直播间房管';
+ };
  const cv=$('stage'),g=cv.getContext('2d',{alpha:false}),bars=[...document.querySelectorAll('.vu i')];
  const labels={nai:'奶蛙',fish:'大肥鱼',qian:'千问大小姐',gpt:'GPT',dou:'豆包',sys:'系统',you:'房管（我）'};
  const colors={nai:'#935803',dou:'#a53664',qian:'#7549af',fish:'#166799',gpt:'#128164',sys:'#164e8f',you:'#9b4a1c'};
@@ -26,7 +32,7 @@
    atlas(ctx,f);ctx.restore()
  }
  function sprite(f){
-   let c=canvas(178,178);c.className='proof';square(c.getContext('2d'),f,c.width);
+   let c=canvas(178,178);c.className='proof';square(c.getContext('2d'),f,c.width,false);
    c.setAttribute('aria-label',clipName(f)+'表情');c.setAttribute('role','img');return c;
  }
  function ellipse(ctx,x,y,w,h,power) {
@@ -66,8 +72,7 @@
    }
    ctx.restore();
  }
- const clipName=f=>f<0?'站着不动':f<19?'偷看公屏':f<49?'托腮思考':f<58?'憋不住了':f<74?'仰天大笑':f<88?'笑到弯腰':f<104?'捧腹大笑':f<112?'蹲下蓄力':f<120?'跳到一半':f<135?'一拳一掌':f<149?'突然收笑':f<163?'两手一摊':f<174?'跳回原位':f<207?'假装没动':'盯着房管';
- const caption=f=>f<0?'我都没动，你怎么还有。':f<22?'我眼珠动一下你也截？':f<53?'我还没想好做什么呢。':f<108?'你笑归笑，别存啊。':f<120?'我脚都没沾地你就有了？':f<148?'这张谁教你截的。':f<164?'我投降也不行吗。':'我都快站好了。';
+ const clipName=f=>f>=207?'盯着房管':jury.name(f);
  const messages=$('messages'),actionBox=$('actions'),stageIcon=$('requestPic');
  const A=$('album'),player=$('player'),note=$('hint'),post=$('postcard');
  let chatKey='',panelKey='',lastDialog='';
@@ -96,18 +101,15 @@
        const b=el('button',i?'':'primary',text);b.id='do-'+id;b.onclick=()=>act(id);return b;
     }));
  }
- const opening=[['fish','房管，你踢的那张图想上麦。'],['nai','那是我。'],['gpt','请做一个表情包里没有的动作。']];
- const found=[['qian','有。',33,'01'],['fish','我也有',63,'02'],['gpt','已找到同款',127,'03']];
- const timing=[1.82,3.43,6.58];
  const timeLabel=t=>String(Math.floor(Math.round(t*20)/20)).padStart(2,'0')+'.'+String((Math.round(t*20)%20)*5).padStart(2,'0')+' 秒';
- let mode='idle',off=false,start=0,base=performance.now()/1000,latest=0,lastT=0,pick=0,pickTime=0,shown=0,pausedAt=0;
- let reveal=0;
+ let mode='idle',start=0,base=performance.now()/1000,latest=0,lastT=0,pick=0,pickTime=0,shown=0,pausedAt=0;
+
  const total=9.8, fps=20;
  const current=()=>performance.now()/1000;
- const mute=()=>!enabled||off||A.open;
+ const mute=()=>!enabled||A.open;
  let ac,enabled=true,source=null,score=null,chan=null;
  function unlock(){
-   if(!enabled||off)return;
+   if(!enabled)return;
    try{
      if(!ac&&window.AudioContext){
        ac=new AudioContext();chan=ac.createGain();chan.gain.value=1;chan.connect(ac.destination);
@@ -137,77 +139,177 @@
    if(enabled&&mode==='live')playAudio(lastT,total-lastT);else stopAudio();
    if(enabled)tone([440,660]);
  };
- function begin(){unlock();mode='live';start=current();lastT=0;chatKey=panelKey='';playAudio(0,total);paint(0);}
- function reset(){
-   stopAudio();off=false;mode='idle';start=current();base=start;pick=pickTime=shown=0;
-   chatKey=panelKey='';paint(0)
+
+ const shelf=$('shelf'),seek=$('seek'),toast=$('toast'),timeline=$('timeline');
+ let entries=jury.initial(),round=1,verdict=null,ready=false,judgeStep=-1,uiKey='',shutterAt=0;
+ function renderShelf(){
+   shelf.replaceChildren(...entries.map(({who,frame})=>{
+      const tile=el('div','tile'),head=el('span','judge-name');
+      head.append(el('i','pic '+who),el('b','',who==='qian'?'千问':labels[who]));
+      const mark=el('strong','match',jury.name(frame));
+      tile.append(head,sprite(frame),mark);
+      tile.title=labels[who]+'存过《'+jury.name(frame)+'》';
+      return tile;
+   }));
  }
- $('restart').onclick=()=>{const manual=off;reset();if(manual)requestAnimationFrame(loop)};
+ const opening=[['nai','房管！他们说我是张图，不让我上麦。'],['dou','宝宝，换个大家没存过的姿势。'],['fish','我相册里可有两万张。']];
+ function stage(kind){
+    if(uiKey===kind)return;
+    uiKey=kind;const run=kind==='play',judge=kind==='judge';
+    shelf.hidden=!(run||judge);
+    timeline.hidden=!run;$('request').hidden=run;
+    $('chatTitle').textContent=run?'观众已存':judge?'观众审核':'公　屏';
+    $('roundInfo').textContent=run?'避开这 4 种动作':judge?'正在翻相册':'第 '+round+' 轮 · 你是房管';
+    $('library').hidden=judge;
+    document.querySelector('.chatPanel').classList.toggle('playing',run||judge);
+    document.querySelector('.chatPanel').classList.toggle('reviewing',judge);
+    toast.hidden=!run;
+ }
+ function nextRound(){
+   if(verdict?.ok){
+     entries=jury.next(entries,pick,round-1);round++;renderShelf();
+   }
+   delete toast.dataset.phase;verdict=null;pickTime=0;pick=0;judgeStep=-1;uiKey='';panelKey='';chatKey='';
+ }
+ function begin(){
+   if(!ready)return;
+   nextRound();
+   unlock();mode=reduce?'paused':'live';start=current();lastT=0;
+   if(!reduce)playAudio(0,total);
+   paint(0);
+ }
+ function reset(){
+    stopAudio();round=1;entries=jury.initial();verdict=null;mode='idle';
+    renderShelf();nextRound();start=current();base=start;shown=-1;paint(0);
+ }
+ // Pin the frame at finger-down. The actual submission still requires a click.
+ actionBox.addEventListener('pointerdown',e=>{
+   if(e.target.id==='do-send'&&mode==='live'&&e.isPrimary&&e.button===0)freeze(shown<0?194:shown);
+ });
+ function freeze(frame){
+   if(!['live','paused','held'].includes(mode))return;
+   stopAudio();mode='paused';lastT=frame/fps;
+   paint(lastT);
+ }
+ function resume(){
+   if(mode==='held'||lastT>=9.7)lastT=0;
+   unlock();start=current()-lastT;mode='live';playAudio(lastT,total-lastT);paint(lastT);
+ }
+ seek.addEventListener('input',()=>freeze(+seek.value));
+ seek.addEventListener('pointerdown',()=>freeze(+seek.value));
+ $('restart').onclick=()=>{if(ready)reset()};
  $('library').onclick=()=>library();
  function act(id){
    if(id==='start'||id==='again')return begin();
    if(id==='library')return library();
    if(id==='save')return card();
-   if(!['live','held'].includes(mode))return;
-   if(id==='send'||id==='pass'){
-     pick=shown;pickTime=shown<0?total:shown/fps;mode=id==='send'?'sent':'pass';start=current();
-     stopAudio();unlock();tone(id==='send'?[1280,760]:[650,870,1090]);paint(0);
+   if(!['live','paused','held'].includes(mode))return;
+   if(id==='pause')return mode==='live'?freeze(shown<0?194:shown):resume();
+   if(id==='send'){
+     // Latch the visible frame, never a later clock sample.
+     pick=shown;pickTime=pick<0?9.7:pick/fps;shutterAt=current()-base;
+     verdict=jury.evaluate(pick,entries);mode='judge';start=current();judgeStep=-1;
+     stopAudio();unlock();tone([645,415]);paint(0);
    }
  }
+ function showFrame(f,t){
+    let dup=entries.findIndex(e=>jury.id(e.frame)===jury.id(f));
+    const n=jury.name(f);
+    seek.value=String(f<0?194:f);
+    if(seek.getAttribute('aria-valuetext')===n&&toast.dataset.phase===mode&&toast.dataset.round===String(round)&&toast.dataset.first===String(t<.62))
+       return $('systemText').textContent;
+    toast.dataset.phase=mode;toast.dataset.round=String(round);toast.dataset.first=String(t<.62);seek.setAttribute('aria-valuetext',n);
+    toast.textContent=n;toast.className=dup<0?'free':'known';
+    const shoot=$('do-send');
+    shoot.classList.toggle('fresh',dup<0);
+    shoot.textContent='抓拍「'+n+'」送审';
+    $('position').textContent='当前动作 · '+n;
+    [...shelf.children].forEach((e,j)=>{
+      e.className='tile'+(j===dup?' same':'');
+      e.lastElementChild.textContent=jury.name(entries[j].frame);
+    });
+    const line=dup!==-1?['nai',round===1&&t<.62?'我先站好。你看他们有吗？':f<0?'站着都不行？拖回去再挑挑。':n+'他们都有？我换一个。']:['nai','房管，趁现在！'];
+    chat('line'+line[1],[line]);
+    return dup<0?'四人都没存过，快抓拍送审！':labels[entries[dup].who]+'有同款，换个动作。';
+ }
+ function playback(t){
+    const active=mode==='live',f=t>=9.7?-1:Math.min(193,Math.round(t*fps));
+    stage('play');
+    panel(mode,'抓拍一个新动作，帮奶蛙上麦','sys','',[['send','抓拍送审'],['pause',active?'暂停挑帧':mode==='held'||f<0?'从头播放':'继续播放']]);
+    if(!active&&$('do-pause').textContent!==(f<0?'从头播放':'继续播放'))$('do-pause').textContent=f<0?'从头播放':'继续播放';
+    $('signal').textContent=timeLabel(t);$('online').textContent=active?'正在表演':'挑选动作';
+    $('systemText').textContent=showFrame(f,t);
+    $('seekHelp').textContent=active?'错过可暂停回拖':'左右拖动选动作';
+    $('command').style.setProperty('--pct','0%');
+    return f;
+ }
+ function judging(t){
+    stage('judge');
+    const step=Math.min(4,Math.floor(t/.245));
+    if(step!==judgeStep){
+      judgeStep=step;
+      if(step)tone([520+step*52]);
+      [...shelf.children].forEach((tile,j)=>{
+        const m=entries[j],same=m===verdict.match,done=step>j;
+        tile.className='tile'+(done?(same?' same':' checked'):'');
+        tile.lastElementChild.textContent=done?(same?'有同款':'没存过'):'查找中';
+      });
+      chat('check'+pick,[['you','这张《'+verdict.action+'》谁有？']]);
+      $('systemText').textContent='任意一人有同款就要重拍。';
+      $('online').textContent='等待审核';
+      panel('checking','四位观众正在查重','sys','“'+verdict.action+'”有人存过吗？',[],pick);
+      $('signal').textContent=step+' / 4';
+    }
+    $('command').style.setProperty('--pct',Math.min(100,t/1.38*100)+'%');
+ }
+ function outcome(t){
+    const {action,ok,speaker,evidence,frog,match}=verdict;
+    stage('end');
+    let f=pick;
+    if(t>.06&&ok)f=t<2.4?Math.min(101,Math.floor(53+(t-.06)*20)):241;
+    else if(!ok&&t>.5)f=Math.min(253,207+Math.floor((t-.5)*fps));
+    if(reduce)f=pick;
+    const hist=[['you','我截到了《'+action+'》。',pick]];
+    hist.push([speaker,evidence,ok?pick:match.frame]);
+    if(t>=1.08)hist.push(['nai',frog]);else hist.push(['sys',ok?'无人有同款，上麦成功。':'发现同款，申请被驳回。']);
+    chat('verdict'+round+pick+(t>=1.08?'frog':''),hist);
+    $('online').textContent=ok?'正在直播':'未能上麦';
+    $('systemText').textContent=ok?'上麦成功！大肥鱼存下了这张新图。':'审核驳回。'+labels[speaker]+'有同款《'+action+'》。';
+    $('command').style.setProperty('--pct','0%');
+    panel('final'+pick,ok?'通过 · 下一轮会查这张图':'驳回 · 换个动作再来','nai',
+      ok?'我刚证明完，你就存了？':'下次挑他们没有的动作！',
+      ok?[['save','保存现场'],['again','下一轮']]:[['again','重新抓拍'],['save','保存现场']]);
+    $('signal').textContent=ok?'0 人有同款':'1 人有同款';
+    return f;
+ }
  function paint(t){
-   lastT=t;let f=0,focus=0,flash=0,subtitle='',signal='',system='',status='申请上麦',pct=0;
-   const hold=mode==='held',live=mode==='live';
-   const ot=off?reveal:current()-base;
-   if(mode==='idle'){
-     f=-1;chat('in',opening);
-     system='奶蛙得证明自己不是表情包。';signal='你是房管';
-     panel('idle','恢复主播身份 · 真人验证','sys','你是房管。帮他上麦，还是截成表情？',[['start','让他动一下'],['library','动作回放']]);
-   }else if(hold||live){
-     let seconds=hold?total:Math.min(total,t);
-     f=seconds>=9.7?-1:Math.round(seconds*fps);
-     const n=timing.filter(v=>seconds>=v).length;
-     let all=opening.concat(found.slice(0,n));
-     if(seconds>=7.45)all.push(['dou','宝宝，你站着别动试试。']);
-     if(seconds>=9.7)all.push(['nai','这回总没有了吧。']);
-     chat('l'+n+(seconds>=7.45?'d':'')+(seconds>=9.7?'h':''),all);
-     pct=100*seconds/total;
-     status='正在验证';signal=timeLabel(seconds);
-     system=seconds>=9.7?'轮到房管了。你见过这张吗？':n?'公屏已找到 '+n+' 张同款表情。':'奶蛙正在证明自己是活的。';
-     if(seconds>=9.7){
-       panel('hold','房管确认','nai','这回总没有了吧。',[['send','截成表情'],['pass','放他上麦']]);
-     }else{
-       panel('live','真人验证','sys','截图发公屏就能拦住他。',[['send','截成表情'],['pass','放他上麦']]);
-     }
-   }else if(mode==='sent'){
-     const foundN=timing.filter(v=>pickTime>=v).length;
-     let hist=opening.concat(found.slice(0,foundN));
-     if(pickTime>=7.45)hist.push(['dou','宝宝，你站着别动试试。']);
-     if(pickTime>=9.7)hist.push(['nai','这回总没有了吧。']);
-     hist.push(['you','',pick,'刚刚']);
-     if(t>=1.12)hist.push(['dou','房管，你现截的吧。']);
-     if(t>=2.04)hist.push(['nai',caption(pick)]);
-     chat('e'+pick+(t>=1.12?'d':'')+(t>=2.04?'e':''),hist);
-     flash=1-clamp(t/.23);status='验证失败';
-     f=t<.7?pick:Math.min(253,207+Math.floor((t-.7)*fps));
-     focus=reduce?0:smooth((t-.87)/1.37)*.86;
-     system='验证失败。房管也有这张表情。';signal=timeLabel(pickTime);
-     panel('sent'+pick,'本次被截获的表情','you','《'+clipName(pick)+'》',[['save','保存现场'],['again','再截一次']],pick);
-   }else{
-     const cleared=[['you','上麦申请已通过。'],['nai','谢谢房管。'],['fish','谢谢房管',63]];
-     chat('pass'+(t>=1.6?'b':''),t>=1.6?cleared:cleared.slice(0,2));
-     f=t<.24?pick:t<2.72?Math.min(103,Math.floor(53+(t-.24)*20)):240;
-     status='正在直播';system=t>=1.6?'大肥鱼将「谢谢房管」添加到了表情。':'奶蛙已重新上麦。';signal='已通过';
-     panel('pass','已恢复主播身份','nai','这段谢谢能不能别存？',[['save','保存现场'],['again','再验一次']]);
-   }
-   shown=f;$('library').hidden=mode==='idle';
-   $('signal').textContent=signal;$('systemText').textContent=system;$('online').textContent=status;
-   $('command').style.setProperty('--pct',pct+'%');
-   cv.setAttribute('aria-label','奶蛙 · '+clipName(f));$('subtitle').textContent=subtitle;
-   const sec=Math.floor(ot);
-   $('clock').textContent='18:'+String(48+Math.floor(sec/60)%12)+':'+String(sec%60).padStart(2,'0');
-   camera(g,f,ot,focus,flash);
-   bars.forEach((n,i)=>n.style.height=(reduce?50:(live&&t>2.58&&t<4.98?30+Math.abs(68*Math.cos(t*14.75+i*.2)):16+Math.abs(45*Math.cos(t*6+i*2.24))))+'%');
-   document.querySelector('.rec').style.opacity=(ot%1.6<1.1||reduce)?'1':'.35';
+    lastT=t;
+    const now=current()-base;
+    let f=-1,focus=0,flash=0;
+    if(mode==='idle'){
+      stage('idle');chat('in',opening);
+      $('systemText').textContent='观众有同款就驳回，没人有就能上麦。';
+      $('signal').textContent='你是房管';
+      $('online').textContent='申请上麦';
+      panel('idle','请证明你不是表情包','nai','抓拍一个观众没存过的动作，帮我上麦！',[['start','开始抓拍']]);
+      $('command').style.setProperty('--pct','0%');
+    }else if(mode==='judge'){
+       if(t>=1.38){
+         mode=verdict.ok?'pass':'sent';start=current();t=0;
+         tone(verdict.ok?[494,622,740]:[392,311]);f=outcome(t);
+         if(verdict.ok&&!reduce)playAudio(2.65,2.25);
+       }else{judging(t);f=pick;flash=1-clamp(t/.23);}
+    }else if(mode==='sent'||mode==='pass'){
+       f=outcome(t);
+       focus=reduce?0:smooth((t-(verdict.ok?2.32:.6))/1.14)*(verdict.ok?.42:.86);
+    }else f=playback(t);
+    shown=f;
+    cv.setAttribute('aria-label','奶蛙 · '+jury.name(f));
+    const sec=Math.floor(now);
+    $('clock').textContent='18:'+String(48+Math.floor(sec/60)%12)+':'+String(sec%60).padStart(2,'0');
+    camera(g,f,mode==='judge'?shutterAt:now,focus,flash);
+    bars.forEach((n,i)=>n.style.height=(reduce?50:(mode==='live'&&t>2.58&&t<4.98?30+Math.abs(68*Math.cos(t*14.75+i*.2)):16+Math.abs(45*Math.cos(t*6+i*2.24))))+'%');
+    document.querySelector('.rec').style.opacity=(now%1.6<1.1||reduce)?'1':'.35';
  }
 
  const clips=[['侧眼',0,22],['托腮',13,52],['捧腹大笑',49,104],['跳转亮掌',102,147],['举手投降',139,193],['看着你',207,272]];
@@ -247,7 +349,7 @@
  A.addEventListener('close',()=>{
    let delta=current()-pausedAt;
    start+=delta;base+=delta;
-   if(mode==='live')playAudio(lastT,Math.max(.1,total-lastT));
+   if(mode==='live')playAudio(lastT,Math.max(.03,total-lastT));
  });
  // The exported PNG is generated only on this device from the frame the user actually saw.
  function postcard(f,approved){
@@ -269,8 +371,7 @@
    bar(13,12,934,87,['#93bde9','#4881c6','#2863a9','#3d80ce']);
    a.drawImage(face,34,30,50,50);write('直播奶蛙重度依赖',102,57,34,'#fff',700);write('请证明你不是表情包',617,56,31,'#f0f7ff',600);
    const shot=canvas(1392,1044);
-   const late=f<0;
-   camera(shot.getContext('2d'),late?244:f,pickTime,late?.85:.026,0,true);
+   camera(shot.getContext('2d'),f,shutterAt,0,0,true);
    a.drawImage(shot,27,110,906,680);
    for(let y=111;y<790;y+=5)box(27,y,906,1,'#17223616');
    a.save();a.shadowBlur=7;a.shadowColor='#101934';
@@ -278,60 +379,61 @@
    write('REC',94,157,29,'#fff',700);
    write('18:48:'+String(Math.floor(pickTime)).padStart(2,'0'),749,157,32,'#fff',600);
    a.restore();
+   // Static QR for dawn-mn.github.io/zhubonaiwa-zhongduyilai/live/. No external service or player identifier.
+   const modules=["111111101011000010111001001111111","100000101111001010100001101000001","101110100101011000011000101011101","101110101100000101001011001011101","101110100010000011010100101011101","100000100110000111011000101000001","111111101010101010101010101111111","000000001000001111001011100000000","101101110110001101001100001001011","101100000000010010111001101101101","010010100100110001101001000111011","110111001110100010110001110101000","000000111000001011110011010111000","101110001110101000010100100101110","011111111010010001110100001001000","110100010000110100101100011111100","101011111000011000111101011010100","110000010100010101001111111011011","110111101111001101000110011110110","011110010011011101100000110010000","001101110100100110010100000101101","110101001001000111111001001001101","000101111000110101000111111100111","010010010010110100101011110101001","100011111000101011011010111110010","000000001100010110010000100011000","111111101011100001111011101010000","100000101000110011100111100011111","101110100111001111111111111110110","101110101001100011000011000100001","101110101001001111001010101101100","100000100110111001101011110111001","111111101010000011000101011010100"];
+   box(746,561,164,203,'#ffffff','#274b69');
+   a.fillStyle='#10243a';
+   modules.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]==='1')a.fillRect(762+x*4,577+y*4,4,4)});
+   box(746,725,164,39,'#254f85');
+   write('你来当房管',764,745,25,'#ffffff',700);
    box(27,790,906,50,'#fff7ce','#bfa15e');
-   write(approved?'上麦申请已通过。':'验证失败。房管也有这张表情。',50,815,28,'#794510',700);
+   write(approved?'审核通过 · 没人存过。大肥鱼当场存了一份。':'审核驳回 · '+labels[verdict.speaker]+'发出了同款《'+verdict.action+'》。',50,815,28,'#794510',700);
    box(27,848,906,303,'#fff','#8fa9c0');
    box(48,870,222,222,'#fff','#b9c8d6');
-   if(late){
-      a.save();a.translate(53,875);square(a,f,212);a.restore();
+   if(approved){
+     const zoom=canvas(928,696);camera(zoom.getContext('2d'),244,shutterAt+2,.95,0,true);
+     a.drawImage(zoom,224,58,410,410,51,873,216,216);
    }else{
-      const zoom=canvas(928,696);camera(zoom.getContext('2d'),244,pickTime+1.72,.95,0,true);
-      a.drawImage(zoom,224,58,410,410,51,873,216,216);
+     a.save();a.translate(53,875);square(a,verdict.match.frame,212);a.restore();
    }
-   write(late?'房管的存图':'两秒后',late?95:114,1120,25,'#567190',500);
+   write(approved?'两秒后':'观众存图',approved?114:96,1120,25,'#567190',500);
    function line(who,text,y,shade){
      write(who,297,y,28,shade,700);
      write(text,297,y+43,text.length>13?36:39,'#162e4d',700);
    }
-   if(approved){
-     line('房管（我）','通过。',876,'#9c510d');
-     line('大肥鱼','这张谢谢房管我存了。',974,'#2167a2');
-     line('奶蛙','这段谢谢能不能别存？',1072,'#8d5000');
-   }else{
-     line('房管（我）','我也有这张。',876,'#92510b');
-     line('豆包','房管，你现截的吧。',974,'#a8325f');
-     line('奶蛙',caption(f),1072,'#975200');
-   }
+   line('房管（我）','这张《'+verdict.action+'》谁有？',876,'#92510b');
+   line(labels[verdict.speaker],verdict.evidence,974,colors[verdict.speaker]);
+   line('奶蛙',verdict.frog,1072,'#975200');
    bar(27,1162,906,85,['#eff8ff','#d2e3f6','#bcd4f0']);
-   write('《'+(approved?'谢谢房管':clipName(f))+'》',49,1205,36,'#194276',700);
-   write('第 '+String(approved?63:Math.round(pickTime*fps)).padStart(3,'0')+' 帧',717,1204,31,'#375881',500);
+   write('《'+(approved?'新鲜出炉的':'祖传的')+verdict.action+'》',49,1205,36,'#194276',700);
+   write('第 '+String(Math.round(pickTime*fps)).padStart(3,'0')+' 帧',717,1204,31,'#375881',500);
    return c;
  }
  function card(){
     showAlbum('card');
-    const f=mode==='pass'?63:pick;
+    const f=pick;
     $('cardPhoto').src=postcard(f,mode==='pass').toDataURL('image/png');
-    note.textContent='图片只保存在本机。手机也可以长按图片。';
+    note.textContent='手机可长按保存。扫图上的码可以玩同一关。';
  }
  function download(href,file){
     const a=el('a');a.download=file;a.href=href;document.body.append(a);a.click();a.remove();
  }
  $('save').onclick=()=>{
-   if(lastDialog==='card')return download($('cardPhoto').src,'奶蛙-'+(mode==='pass'?'谢谢房管':clipName(pick))+'-现场.png');
+   if(lastDialog==='card')return download($('cardPhoto').src,'奶蛙-'+(clipName(pick))+'-现场.png');
    if(playing)togglePlay();
    const c=canvas(800,800);square(c.getContext('2d'),nowFrame,800);
    download(c.toDataURL('image/png'),'奶蛙-'+clipName(nowFrame)+'-'+nowFrame+'.png');
  };
  function loop(){
-   if(off)return;
    let now=current();
-   if(!document.hidden&&now-latest>=1/50){
+   if(!document.hidden&&now-latest>=1/(mode==='live'?40:26)){
       latest=now;
       if(A.open){
          if(lastDialog==='motion')animateMini(now);
       }else{
          let t=now-start;
          if(mode==='live'&&t>=total)mode='held';
+         if(mode==='paused')t=lastT;
          paint(mode==='held'?total:t);
       }
    }
@@ -339,25 +441,21 @@
  }
  let hiddenAt=0;
  document.addEventListener('visibilitychange',()=>{
-    if(off||A.open)return;
+    if(A.open||!ready)return;
     if(document.hidden){hiddenAt=current();stopAudio()}
     else if(hiddenAt){
       const gap=current()-hiddenAt;start+=gap;base+=gap;hiddenAt=0;
       if(mode==='live'&&!mute())playAudio(lastT,Math.max(.03,total-lastT));
     }
  });
- window.trialRead=()=>({mode,f:shown,pick,player:nowFrame,time:lastT,open:A.open});
- window.showTake=(time,hit=12.85,beginAt=2.30,route='sent')=>{
-    off=true;stopAudio();reveal=time;
-    const at=hit-beginAt;
-    if(time<beginAt){mode='idle';paint(time);return}
-    if(time<hit){mode=time-beginAt>=total?'held':'live';paint(Math.min(total,time-beginAt));return}
-    mode=route;pick=at>=9.7?-1:Math.round(at*fps);pickTime=Math.min(total,at);
-    paint(time-hit);
- };
+ camera(g,-1,0);
+ chat('in',opening);
+ await Promise.all(sheets.map(downloadAtlas));
+ ready=true;
  window.readyForScreening=true;
  reset();loop()
 })().catch(e=>{
- document.getElementById('systemText').textContent='动作加载不完整，请刷新重试。';
+ document.getElementById('systemText').textContent='没有载完。检查网络后可以重新载入。';
+ const retry=document.querySelector('#actions button');if(retry){retry.disabled=false;retry.textContent='重新载入';retry.onclick=()=>location.reload()}
  console.error(e)
 });

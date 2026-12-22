@@ -203,8 +203,93 @@ footer{display:flex;padding-block:3px;min-height:32px}
 }
 @media(max-width:360px){.msg:has(.proof){padding-right:84px}}
 
-.pic:is(.gpt,.fish,.dou,.qian){display:grid;place-items:center;background:linear-gradient(#fff,#d3e5fc);font:bold 15px Tahoma;color:#185791}
-.pic.dou:before{content:"豆";color:#b33559}
-.pic.qian:before{content:"千";color:#7442b9}
-.pic.gpt:before{content:"G";color:#0e765c}
-.pic.fish:before{content:"鲸"}
+.pic:is(.dou,.qian,.gpt,.fish){background-position:center;background-size:contain;background-repeat:no-repeat;border:none}
+.pic.dou{background-image:url('art/dou.svg')}
+.pic.fish{background-image:url('art/fish.svg')}
+.pic.qian{background-image:url('art/qian.svg')}
+.pic.gpt{background-image:url('art/gpt.svg')}
+/* The album stays visible during selection and then becomes the four verdicts. */
+#shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:#edf5ff;padding:7px 7px 5px;min-height:0;flex:1.25 1 0}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:0;position:relative;border:1px solid #98b2cf;border-radius:3px;background:white;box-shadow:0 1px 1px #143f711a;padding:4px 1px 3px}
+.tile .proof{flex:1;min-height:0;width:100%;height:0;object-fit:contain;max-height:none}
+.judge-name{display:flex;align-items:center;gap:3px;font-size:12px;color:#315681;line-height:1;white-space:nowrap}
+.judge-name .pic{width:20px;box-shadow:none;border:0;flex:none}
+.match{display:block;line-height:1.35;font-size:14px;letter-spacing:.04em;color:#315681}
+.tile.same{border-color:#c1682b;box-shadow:inset 0 0 0 1px #f3a043;background:#ffefcd}
+.tile.same .match{color:#a0380f}
+.tile.checked{border-color:#61966a;background:#e6f6e2}
+.tile.checked .match{color:#326239}
+.playing #messages{display:flex;flex:0 0 46px;justify-content:center;min-height:0;padding:3px 9px;border-top:1px solid #bccee0}
+.playing .msg .pic{width:27px}
+.playing .msg .txt{font-size:14px}
+.playing .msg{gap:6px}
+#system{min-height:31px}
+#systemText{line-height:1.25}
+#timeline{padding:7px 11px 2px}
+#timeline .position{font-size:15px;display:flex;align-items:center;justify-content:space-between}
+#position{color:#183458}
+#seekHelp{color:#39587c;font-size:13px}
+#seek{accent-color:#295f9f;display:block;width:100%;height:29px;cursor:ew-resize;margin:3px 0 0;touch-action:none}
+#seek:focus-visible{outline:2px solid #2689ca}
+#toast{min-width:70px;text-align:center;letter-spacing:1px;bottom:6%;font-size:17px;border-radius:3px;text-shadow:0 1px 1px #333}
+#toast.free{background:#185532ec;border-color:#c5f494}
+#toast.known{background:#6c341bdd;border-color:#ffe9cc}
+.reviewing #actions{display:none}
+.reviewing .request{min-height:86px}
+.reviewing .request .pic{width:62px}
+#roundInfo{font-size:13px}
+#dialogTag{font-size:13px}
+#signal{font-variant-numeric:tabular-nums;font-size:12px}
+#actions button{min-height:40px}
+#command .request p{font-size:15px}
+#messages .msg:has(.proof) .txt{display:block}
+#messages .msg:has(.proof) .txt b{display:block}
+#messages .msg:has(.proof){padding-right:78px}
+#messages .msg .proof{right:0}
+#messages .msg:has(.proof) .txt span{font-size:14px}
+@media(max-width:490px) {
+  #shelf{flex:1 1 0}
+  .playing #messages{flex:0 0 39px}
+  .judge-name .pic{width:22px}
+  .match{font-size:14px}
+}
+@media(max-height:745px) and (max-width:490px),(min-width:871px) and (max-width:936px) {
+  .playing #messages{flex:0 0 32px}
+  #shelf{padding:4px;gap:4px}
+  #timeline{padding:4px 8px 0}
+  #seek{height:24px}
+  #system{min-height:25px}
+  .judge-name{font-size:11px}.judge-name .pic{width:17px}
+  .tile{gap:1px;padding:2px 0}.match{font-size:13px}
+  #command .request p{font-size:14px}
+  .playing .msg .txt,.playing .msg .txt b{font-size:13px}
+  #messages .msg:has(.proof) .txt{display:flex}
+  #messages .msg:has(.proof){padding-right:52px}
+  #messages .msg:has(.proof) .txt span{font-size:12px}
+  #messages .msg .proof{max-width:49px}
+  #dialogTag,#signal{font-size:12px}
+  #actions button{min-height:34px}
+}
+@media(max-width:490px) and (max-height:640px){
+   #shelf{min-height:82px}.playing #messages{flex:0 0 26px}
+   .playing .msg .pic{width:20px}
+   #messages .msg .txt span{font-size:12px}
+   .reviewing .request{min-height:76px}
+   #timeline .position{font-size:13px}
+   #seekHelp{font-size:12px}
+   #seek{margin:0}
+}
+@media(min-width:491px) and (max-width:870px){
+  .playing #shelf{flex:none;height:150px}
+  .playing #messages{height:auto;flex-basis:38px}
+}
+@media(min-width:871px) and (max-width:920px){
+  .chatPanel{min-height:372px}
+  .screen{min-height:372px}
+  .videoBar{flex:1;min-height:32px}
+  #messages .msg .txt{font-size:13px}
+  #messages .msg .txt b{font-size:12px}
+}
+#actions #do-send.fresh{background:linear-gradient(#f1ffe6,#bfe68c 47%,#92d367 50%,#aee581);border-color:#4f9026;box-shadow:inset 0 0 0 2px #f2ffe1,0 1px 0 #629649;color:#143a14}
+#actions #do-send{font-size:15px;flex:1.6}
+@media(max-width:360px),(min-width:871px) and (max-width:930px){#actions #do-send{font-size:13px}}
