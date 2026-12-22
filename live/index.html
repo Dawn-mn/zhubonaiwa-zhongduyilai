@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="description" content="你是房管。抓拍一个观众没存过的动作，帮奶蛙上麦。"><link rel="icon" href="../assets/frog-face.png"><title>请证明你不是表情包 · 直播奶蛙重度依赖</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="backdrop"></div>
@@ -30,7 +30,8 @@
       <div class="videoBar">
         <span class="led"></span><b id="host">奶蛙</b><span id="online" class="onlineTxt">申请上麦</span>
         <span class="gap"></span><span class="vu"><i></i><i></i><i></i><i></i><i></i></span>
-        <span id="watch">317 人在线</span>
+        <span id="watch" title="剧情中的模拟人数">317 人在线</span>
+        <button id="metricsInfo" aria-haspopup="dialog" hidden>统计</button>
       </div>
     </section>
     <section class="chatPanel">
@@ -61,9 +62,22 @@
   <div class="tools"><button id="pause">暂停</button><button id="save">保存表情</button><button id="return">回直播间</button></div>
   <div id="hint"></div>
 </dialog>
+<dialog id="metricsPanel" aria-labelledby="metricsTitle">
+  <form method="dialog">
+    <div class="topline"><b id="metricsTitle">直播间 · 访问统计</b><span class="gap"></span><button class="x" aria-label="关闭统计说明">×</button></div>
+    <section>
+      <p>“317 人在线”是剧情设定。我们另外统计打开次数、抓拍、通关、重玩、分享卡预览和保存按钮点击，以及从卡片链接进入的次数。</p>
+      <p>每天用一个随机编号估算浏览器数，每次打开另有一个随机编号用于防止重复计数。只发统计数字和这些编号，图片留在你的设备上。</p>
+      <p id="metricsNote"></p>
+      <button id="metricsToggle" type="button">关闭统计</button>
+    </section>
+  </form>
+</dialog>
+<script>window.frogEvents=[];</script>
+<script async src="metrics.js?v=1" data-collector="https://naiwa-game-counts.twiggybaton129.chatgpt.site/api/visit"></script>
 <script src="fan.js"></script>
 <script src="asset.js?v=2"></script>
 <script src="score.js?v=2"></script>
 <script src="judge.js?v=2"></script>
-<script src="chat.js?v=2"></script>
+<script src="chat.js?v=3"></script>
 </body></html>
