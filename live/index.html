@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="你是直播间房管。奶蛙想上麦，怎么证明自己不是表情包？"><link rel="icon" href="../assets/frog-face.png"><title>请证明你不是表情包 · 直播奶蛙重度依赖</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="backdrop"></div>
+<main id="client">
+  <header class="topline">
+    <img class="appIcon" src="../assets/frog-face.png" alt="">
+    <h1>直播奶蛙重度依赖</h1><span class="apptag">视频聊天室</span>
+    <div class="barButtons">
+      <button id="audio" aria-pressed="true" aria-label="开关声音" title="开关声音"><svg viewBox="0 0 22 20" width="18" height="18" aria-hidden="true"><path d="M2 7h4l5-4v14l-5-4H2z" fill="currentColor"/><path class="on" d="M14 6q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="1.7"/><path class="off" d="M14 7l6 6m0-6l-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button id="restart" title="重播这段" aria-label="重播这段"><svg viewBox="0 0 22 20" width="18" height="18" aria-hidden="true"><path d="M5 7a7 7 0 1 1 0 6" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 2v7h7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    </div>
+  </header>
+  <div class="content">
+    <section class="screen">
+      <div class="cam">
+        <canvas id="stage" width="1152" height="864" aria-label="奶蛙站在旧电脑旁，身后有台摇头风扇。"></canvas>
+        <div class="osd"><span class="rec"></span><span>REC</span></div>
+        <time id="clock">18:48:00</time>
+        <div id="subtitle"></div>
+        <div id="toast" hidden></div>
+      </div>
+      <div class="videoBar">
+        <span class="led"></span><b id="host">奶蛙</b><span id="online" class="onlineTxt">申请上麦</span>
+        <span class="gap"></span><span class="vu"><i></i><i></i><i></i><i></i><i></i></span>
+        <span id="watch">317 人在线</span>
+      </div>
+    </section>
+    <section class="chatPanel">
+      <div class="tabs"><b>公　屏</b><span class="rightInfo">房管上岗第 1 天</span></div>
+      <div id="messages" aria-live="polite"></div>
+      <div id="system"><span class="sysico">i</span><span id="systemText">正在载入直播间…</span></div>
+      <div id="command">
+        <div class="dialogHead"><span id="dialogTag">上麦申请</span><span id="signal"></span></div>
+        <div class="request"><i id="requestPic" class="pic sys"></i><div><strong id="speaker">系统</strong><p id="speech">请证明你不是表情包。</p></div></div>
+        <div id="actions"><button class="primary" disabled>正在载入动作…</button></div>
+      </div>
+    </section>
+  </div>
+  <footer><span class="plug"><i></i></span><span id="status">剧情试玩 · 公屏为模拟消息</span><span class="spacer"></span><button id="library" hidden>动作回放</button></footer>
+</main>
+<dialog id="album" aria-labelledby="folderTitle">
+  <div class="topline"><b id="folderTitle">我的表情</b><span class="gap"></span><button class="x" id="exit" aria-label="关闭">×</button></div>
+  <div id="player">
+    <canvas id="mini" width="540" height="672" aria-label="单独播放一段奶蛙动作"></canvas>
+    <div id="clips"></div>
+  </div>
+  <div id="postcard" hidden><img id="cardPhoto" alt="可保存的奶蛙直播截图"></div>
+  <div class="tools"><button id="pause">暂停</button><button id="save">保存表情</button><button id="return">回直播间</button></div>
+  <div id="hint"></div>
+</dialog>
+<script src="fan.js"></script>
+<script src="asset.js"></script>
+<script src="score.js"></script>
+<script src="chat.js"></script>
+</body></html>
